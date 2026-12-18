@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Form-Werk — Real-Time AI Gym Coach</title>
+  <meta name="description" content="Form-Werk is a real-time AI gym coach: webcam pose tracking with MediaPipe, rep counting, and spoken form feedback." />
+  <meta name="theme-color" content="#07080b" />
+  <meta property="og:title" content="Form-Werk — Real-Time AI Gym Coach" />
+  <meta property="og:description" content="Webcam pose tracking, rep counting and spoken form feedback." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080b'/%3E%3Cpath d='M18 46V18h26v7H26v5h14v7H26v9z' fill='%23f5a623'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Enhanced Interactive 3D Background -->
+  <canvas id="bg-3d" aria-hidden="true"></canvas>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <nav class="nav">
+    <a href="#top" class="logo"><b>[</b> FORM-WERK AI <b>]</b></a>
+    <div class="nav-links" id="nav-links">
+      <a href="#how">How to use</a>
+      <a href="#posture">Posture</a>
+      <a href="#try">Try it</a>
+      <a href="#exercises">Exercises</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#coach">Coach</a>
+      <a href="#demo">Demo</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <div class="nav-right">
+      <a class="nav-cta" data-link="liveApp" href="https://form-werk-ai.streamlit.app/" target="_blank" rel="noopener noreferrer">Launch App ↗</a>
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+
+  <main id="top">
+    <!-- HERO -->
+    <header class="hero">
+      <div class="tag"><span class="dot"></span><span>POSE TRACKING · REP COUNTING · VOICE COACH</span></div>
+      <h1>
+        <span class="l1">FORM-WERK</span>
+        <span class="l2">AI GYM COACH</span>
+      </h1>
+      <p class="hero-sub">
+        Your webcam watches every rep, tracks your joints and tells you out loud what to fix.
+        No wearables, no sensors.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://form-werk-ai.streamlit.app/" target="_blank" rel="noopener noreferrer">Try it live <span>→</span></a>
+        <a class="btn btn-ghost" href="#try">Play with the rep counter ↓</a>
+      </div>
+      <p class="wake">Free hosting can put the app to sleep. If you see a "wake up" button, press it and wait a few seconds.</p>
+      <div class="facts">
+        <div class="fact"><strong>33<i>pts</i></strong><span>Body landmarks</span></div>
+        <div class="fact"><strong>5</strong><span>Exercises</span></div>
+        <div class="fact"><strong>Live</strong><span>Voice feedback</span></div>
+      </div>
+    </header>
+
+    <!-- HOW TO USE -->
+    <section class="section" id="how">
+      <div class="head">
+        <span class="eyebrow">// GET STARTED</span>
+        <h2 class="title">Four steps,<br /><em>no setup</em></h2>
+        <p class="lead">Everything happens in the browser. You only need a webcam.</p>
+      </div>
+      <ol class="steps">
+        <li class="step tilt"><span class="num">01</span><h3>Plan your workout</h3><p>In the sidebar pick the exercise, the number of sets and the reps per set.</p></li>
+        <li class="step tilt"><span class="num">02</span><h3>Start and allow the camera</h3><p>Press Start Workout, then allow camera access and press Start in the video box.</p></li>
+        <li class="step tilt"><span class="num">03</span><h3>Train, listen, adjust</h3><p>The skeleton and live status appear on screen, and the coach speaks when your form needs a fix.</p></li>
+        <li class="step tilt"><span class="num">04</span><h3>Check your history</h3><p>Each finished set is saved, and the Workout History table at the bottom adds it up by day.</p></li>
+      </ol>
+    </section>
+
+    <!-- POSTURE -->
+    <section class="section" id="posture">
+      <div class="head">
+        <span class="eyebrow">// HOW IT SEES YOU</span>
+        <h2 class="title">Two positions,<br /><em>one squat</em></h2>
+        <p class="lead">The coach turns your pose into joint angles and compares them with the angle expected at each stage of the rep.</p>
+      </div>
+
+      <div class="pose-grid">
+        <article class="panel pose-card tilt">
+          <div class="pose-top"><h3>1 · Start position</h3><span class="chip">Standing</span></div>
+          <svg id="pose-stand" class="pose-svg" viewBox="0 0 260 320" role="img" aria-label="Side-view skeleton standing upright with the knee angle marked"></svg>
+          <p>Legs almost straight. The knee angle is close to 180°, so the coach waits for the rep to begin.</p>
+        </article>
+
+        <article class="panel pose-card tilt">
+          <div class="pose-top"><h3>2 · Bottom position</h3><span class="chip amber">Parallel depth</span></div>
+          <svg id="pose-squat" class="pose-svg" viewBox="0 0 260 320" role="img" aria-label="Side-view skeleton at the bottom of a squat with the knee angle marked"></svg>
+          <p>Thighs reach parallel. The knee angle drops, and a rep is only counted once you come back up.</p>
+        </article>
+      </div>
+      <p class="note">Illustrative diagrams. Angles are measured from the joint points shown.</p>
+    </section>
+
+    <!-- TRY IT -->
+    <section class="section" id="try">
+      <div class="head">
+        <span class="eyebrow">// TRY IT</span>
+        <h2 class="title">Drag it down,<br /><em>watch the count</em></h2>
+        <p class="lead">A tiny version of the squat logic. The knee angle is measured from the joints, and a rep counts when you go low enough and stand back up.</p>
+      </div>
+
+      <div class="try">
+        <div class="panel">
+          <svg id="pose-try" class="pose-svg" viewBox="0 0 260 320" role="img" aria-label="Interactive side-view skeleton controlled by the slider"></svg>
+        </div>
+
+        <div class="panel try-controls">
+          <h3>Squat rep counter</h3>
+          <p>Move the slider, or press play to run one full rep.</p>
+
+          <div class="readouts" aria-live="off">
+            <div class="readout"><b id="out-angle">173°</b><span>Knee angle</span></div>
+            <div class="readout"><b id="out-state" class="small st-idle">READY</b><span>State</span></div>
+            <div class="readout"><b id="out-reps">0</b><span>Reps</span></div>
+          </div>
+
+          <div class="slider-label"><span>Standing</span><span>Squat depth</span><span>Deep</span></div>
+          <input id="depth" type="range" min="0" max="100" value="0" aria-label="Squat depth" />
+
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="play-btn" type="button">▶ Play one rep</button>
+            <button class="btn btn-ghost btn-sm" id="reset-btn" type="button">Reset</button>
+          </div>
+
+          <p class="rule-line">
+            Rule used by the app's squat detector:<br />
+            knee below <b>100°</b> = down · back above <b>160°</b> = rep counted
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXERCISES -->
+    <section class="section" id="exercises">
+      <div class="head">
+        <span class="eyebrow">// THE RULES</span>
+        <h2 class="title">Five exercises,<br /><em>five rule sets</em></h2>
+        <p class="lead">Each exercise has its own detector. It counts reps from joint angles and flags common form mistakes.</p>
+      </div>
+
+      <div class="tabs" id="tabs" role="tablist" aria-label="Exercises"></div>
+      <div class="tab-panel" id="tab-panel" role="tabpanel" aria-live="polite"></div>
+      <p class="fine">Reps are counted only when the key joints are clearly visible to the camera (visibility above 0.7).</p>
+    </section>
+
+    <!-- PIPELINE -->
+    <section class="section" id="pipeline">
+      <div class="head">
+        <span class="eyebrow">// UNDER THE HOOD</span>
+        <h2 class="title">From camera frame<br /><em>to spoken cue</em></h2>
+      </div>
+      <div class="cards">
+        <div class="card tilt"><span class="num">01 · CAMERA</span><h3>Webcam over WebRTC</h3><p>Your browser streams frames with streamlit-webrtc. The frames are processed on the server.</p></div>
+        <div class="card tilt"><span class="num">02 · POSE</span><h3>MediaPipe Pose Landmarker</h3><p>The full model finds 33 body landmarks. Detection, presence and tracking confidence are set to 0.7.</p></div>
+        <div class="card tilt"><span class="num">03 · RULES</span><h3>Exercise detector</h3><p>Landmarks become joint angles. The detector counts reps and sets form statuses like SAGGING or SWINGING.</p></div>
+        <div class="card tilt"><span class="num">04 · OVERLAY</span><h3>OpenCV drawing</h3><p>The skeleton and a status line are drawn on every frame you see.</p></div>
+        <div class="card tilt"><span class="num">05 · COACH</span><h3>Voice pipeline + LLM</h3><p>It speaks about a new issue after 2.5 s and repeats the same one only after 10 s. Groq Llama 3.3 70B writes the cue, with built-in phrases as a fallback.</p></div>
+        <div class="card tilt"><span class="num">06 · VOICE + LOG</span><h3>gTTS and SQLite</h3><p>gTTS turns the cue into audio. Finished sets are saved to SQLite for the workout history table.</p></div>
+      </div>
+    </section>
+
+    <!-- COACH -->
+    <section class="section" id="coach">
+      <div class="head">
+        <span class="eyebrow">// THE COACH</span>
+        <h2 class="title">What it says<br /><em>when you slip</em></h2>
+        <p class="lead">Each detected issue maps to a short spoken cue. These are the built-in phrases the coach uses whenever the LLM is unavailable.</p>
+      </div>
+      <div class="coach-grid">
+        <div class="panel">
+          <table class="cue-table">
+            <thead><tr><th>Issue found</th><th>Spoken cue</th></tr></thead>
+            <tbody id="cue-rows"></tbody>
+          </table>
+        </div>
+        <div class="panel timing">
+          <h3>So it doesn't nag</h3>
+          <div class="tline"><b>2.5 s</b><span>minimum gap before speaking about a new issue</span></div>
+          <div class="tline"><b>10 s</b><span>minimum gap before repeating the same issue</span></div>
+          <div class="tline"><b>8 s</b><span>minimum gap between "step into the frame" reminders</span></div>
+          <div class="tline"><b>Praise</b><span>when you fix a mistake, it says so after at least 3 s</span></div>
+          <p class="fine-left">Timings come from the voice pipeline in the app code.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section class="section" id="demo">
+      <div class="demo">
+        <div>
+          <span class="eyebrow">// LIVE DEMO</span>
+          <h2 class="title">See it in<br /><em>action</em></h2>
+          <ul class="checks">
+            <li>Real-time pose tracking on webcam</li>
+            <li>Spoken feedback while you train</li>
+            <li>Automatic rep and set counting</li>
+            <li>Workout history saved per session</li>
+          </ul>
+          <a class="btn btn-primary" href="https://form-werk-ai.streamlit.app/" target="_blank" rel="noopener noreferrer">Open live coach <span>→</span></a>
+        </div>
+        <div class="video-wrap">
+          <video id="demo-video" src="videos/video.mp4" controls playsinline preload="metadata"></video>
+          <p class="video-missing" id="video-missing" hidden>Demo video not found. Put it at <code>videos/video.mp4</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="section" id="gallery">
+      <div class="head">
+        <span class="eyebrow">// GALLERY</span>
+        <h2 class="title">Inside the<br /><em>dashboard</em></h2>
+        <p class="lead">Click any image to view it larger.</p>
+      </div>
+      <div class="gallery" id="gallery-grid">
+        <button class="shot tilt" type="button" data-title="Biceps curl"><div class="pic"><img src="./IMG/1.png" alt="Biceps curl with pose overlay" loading="lazy"></div><div class="cap"><span>Biceps curl</span><b>View ↗</b></div></button>
+        <button class="shot tilt" type="button" data-title="Lunges"><div class="pic"><img src="./IMG/2.png" alt="Lunges with pose overlay" loading="lazy"></div><div class="cap"><span>Lunges</span><b>View ↗</b></div></button>
+        <button class="shot tilt" type="button" data-title="Push-up"><div class="pic"><img src="./IMG/3.png" alt="Push-up with pose overlay" loading="lazy"></div><div class="cap"><span>Push-up</span><b>View ↗</b></div></button>
+        <button class="shot tilt" type="button" data-title="Shoulder press"><div class="pic"><img src="./IMG/4.png" alt="Shoulder press with pose overlay" loading="lazy"></div><div class="cap"><span>Shoulder press</span><b>View ↗</b></div></button>
+        <button class="shot tilt" type="button" data-title="Squat"><div class="pic"><img src="./IMG/5.png" alt="Squat with pose overlay" loading="lazy"></div><div class="cap"><span>Squat</span><b>View ↗</b></div></button>
+        <button class="shot tilt" type="button" data-title="Workout planner and history"><div class="pic"><img src="./IMG/6.png" alt="Workout planner and history screen" loading="lazy"></div><div class="cap"><span>Planner and history</span><b>View ↗</b></div></button>
+      </div>
+    </section>
+
+    <!-- TECH STACK -->
+    <section class="section" id="stack">
+      <div class="head">
+        <span class="eyebrow">// TECH</span>
+        <h2 class="title">Built with<br /><em>real tools</em></h2>
+      </div>
+      <div class="cards">
+        <div class="card tilt"><span class="role">Vision</span><h3>MediaPipe Pose</h3><p>Pre-trained pose landmarker, 33 body points per frame.</p></div>
+        <div class="card tilt"><span class="role">Video</span><h3>OpenCV + NumPy</h3><p>Frame handling and the skeleton overlay.</p></div>
+        <div class="card tilt"><span class="role">App</span><h3>Streamlit + WebRTC</h3><p>Browser camera streaming and a sidebar to plan exercise, sets and reps.</p></div>
+        <div class="card tilt"><span class="role">Coach</span><h3>Groq · Llama 3.3 70B</h3><p>Writes short coaching cues from the detected form issue.</p></div>
+        <div class="card tilt"><span class="role">Voice</span><h3>gTTS</h3><p>Reads the cue aloud so you never look away mid-set.</p></div>
+        <div class="card tilt"><span class="role">Data</span><h3>SQLite + pandas</h3><p>Stores exercise, reps, sets and time for the history table.</p></div>
+      </div>
+
+      <div class="cards">
+        <div class="card"><span class="num">GOOD TO KNOW</span><h3>Voice needs internet</h3><p>gTTS and the Groq call both go online. If audio fails, the text cue still shows on screen.</p></div>
+        <div class="card"><span class="num">GOOD TO KNOW</span><h3>Works without an LLM key</h3><p>With no Groq key, the coach falls back to built-in phrases, so it still talks.</p></div>
+        <div class="card"><span class="num">GOOD TO KNOW</span><h3>Frame yourself well</h3><p>Key joints must be clearly visible. If no pose is found, it asks you to step back and face the camera.</p></div>
+      </div>
+    </section>
+
+    <!-- RUN LOCALLY -->
+    <section class="section" id="run">
+      <div class="head">
+        <span class="eyebrow">// RUN IT YOURSELF</span>
+        <h2 class="title">Run it<br /><em>locally</em></h2>
+        <p class="lead">The Groq key is optional. Without it the coach uses its built-in phrases.</p>
+      </div>
+      <div class="code-wrap">
+        <button class="copy" id="copy-btn" type="button">Copy</button>
+<pre class="code" id="code-block"><span class="c"># 1. get the code</span>
+git clone <span id="clone-url">https://github.com/Dimpal-sahal-05/formwerk-ai-trainer.git</span>
+cd <span id="clone-dir">formwerk-ai-trainer</span>
+
+<span class="c"># 2. install packages</span>
+pip install -r requirements.txt
+
+<span class="c"># 3. (optional) add a .env file containing:  GROQ_API_KEY=your_key</span>
+
+<span class="c"># 4. start the app</span>
+streamlit run main.py</pre>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="head">
+        <span class="eyebrow">// FAQ</span>
+        <h2 class="title">Questions,<br /><em>answered</em></h2>
+      </div>
+      <div class="faq">
+        <details><summary>Is my video recorded or saved?</summary><p>The app code does not write video frames to disk. Frames are streamed to the server only to find your pose. What is saved is the exercise name, reps, sets and time, in SQLite, for the history table.</p></details>
+        <details><summary>The camera does not start. What now?</summary><p>Allow camera access in the browser and make sure no other app is using the camera. The page must be on HTTPS. Some school, office or mobile networks block WebRTC, so try another network if it still fails.</p></details>
+        <details><summary>I cannot hear the coach.</summary><p>Browsers can block autoplay audio. Press "Test voice" in the sidebar once and check your volume. The voice (gTTS) needs an internet connection, and the text cue still shows on screen if audio fails.</p></details>
+        <details><summary>Why was my rep not counted?</summary><p>A rep needs the key joints to be clearly visible (above 0.7 visibility), then the angle must pass the "down" threshold and come back past the "up" threshold. Half reps are ignored. See the Exercises section for each threshold.</p></details>
+        <details><summary>How should I stand in front of the camera?</summary><p>Keep your whole body in frame with the joints for that exercise visible. For most detectors the app uses whichever side the camera sees better, so a side-on view works well for squats and push-ups.</p></details>
+        <details><summary>Does it work without a Groq API key?</summary><p>Yes. Without a key the coach uses its built-in phrases, and gTTS still speaks them.</p></details>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section contact" id="contact">
+      <span class="eyebrow">// LET'S CONNECT</span>
+      <h2 class="title">Built by a human.<br /><em>Open to work.</em></h2>
+      <p class="lead">Looking for AI / ML engineering roles. Happy to talk about computer vision, pose estimation and LLM apps.</p>
+
+      <div class="contact-grid">
+        <a class="contact-card tilt" data-link="linkedin" href="#contact" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 11-.01 5 2.5 2.5 0 01.01-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.54h.05c.53-1 1.82-2.05 3.75-2.05 4 0 4.75 2.63 4.75 6.05V21h-4v-5.1c0-1.22-.02-2.78-1.7-2.78-1.7 0-1.96 1.33-1.96 2.7V21h-4z"/></svg>
+          <span class="cc-label">LinkedIn</span>
+          <span class="cc-value" data-text="linkedin">linkedin.com/in/…</span>
+        </a>
+        <a class="contact-card tilt" data-link="github" href="#contact" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 00-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 015.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0012 .5z"/></svg>
+          <span class="cc-label">GitHub</span>
+          <span class="cc-value" data-text="github">github.com/…</span>
+        </a>
+        <a class="contact-card tilt" data-link="email" href="#contact">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>
+          <span class="cc-label">Email</span>
+          <span class="cc-value" data-text="email">you@example.com</span>
+        </a>
+      </div>
+
+      <div class="contact-actions">
+        <button class="btn btn-ghost btn-sm" id="copy-email" type="button">Copy email</button>
+        <a class="btn btn-primary btn-sm" data-link="liveApp" href="https://form-werk-ai.streamlit.app/" target="_blank" rel="noopener noreferrer">Open live app →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">© 2026 Form-Werk AI Gym Coach · <a data-link="repo" href="#contact" target="_blank" rel="noopener noreferrer">Source code</a></footer>
+
+  <button class="to-top" id="to-top" type="button" aria-label="Back to top" hidden>↑</button>
+
+  <!-- Image viewer -->
+  <dialog class="lightbox" id="lightbox" aria-label="Image viewer">
+    <div class="lb-bar"><span id="lb-title">Preview</span><button class="lb-close" id="lb-close" type="button" aria-label="Close">✕</button></div>
+    <img id="lb-img" alt="" />
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    /* ============ 0. CONFIG ============ */
+    const CONFIG = {
+      githubUser: "Dimpal-sahal-05",
+      repo: "formwerk-ai-trainer",
+      linkedin: "dimpal-sahal",
+      email: "dimpal3694@gmail.com",
+      liveApp: "https://form-werk-ai.streamlit.app/"
+    };
+
+    (function () {
+      const repoUrl = "https://github.com/" + CONFIG.githubUser + "/" + CONFIG.repo;
+      const links = {
+        linkedin: "https://www.linkedin.com/in/" + CONFIG.linkedin + "/",
+        github: "https://github.com/" + CONFIG.githubUser,
+        repo: repoUrl,
+        email: "mailto:" + CONFIG.email,
+        liveApp: CONFIG.liveApp
+      };
+      const texts = {
+        linkedin: "linkedin.com/in/" + CONFIG.linkedin,
+        github: "github.com/" + CONFIG.githubUser,
+        email: CONFIG.email
+      };
+      document.querySelectorAll("[data-link]").forEach((a) => { a.href = links[a.dataset.link]; });
+      document.querySelectorAll("[data-text]").forEach((s) => { s.textContent = texts[s.dataset.text]; });
+      document.getElementById("clone-url").textContent = repoUrl + ".git";
+      document.getElementById("clone-dir").textContent = CONFIG.repo;
+
+      const copyMail = document.getElementById("copy-email");
+      if (copyMail) {
+        copyMail.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(CONFIG.email); copyMail.textContent = "Copied"; }
+          catch (e) { copyMail.textContent = CONFIG.email; }
+          setTimeout(() => { copyMail.textContent = "Copy email"; }, 1800);
+        });
+      }
+    })();
+
+    /* ============ 1. ATTRACTIVE 3D POSE-CONSTELLATION & ORBITAL BACKGROUND ============ */
+    (function () {
+      const canvas = document.getElementById("bg-3d");
+      if (!window.THREE || !canvas) return;
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+      } catch (e) { canvas.remove(); return; }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x07080b, 0.014);
+
+      const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.z = 36;
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      // Glowing centerpiece wireframe torus knot (subtle behind hero)
+      const knotGeo = new THREE.TorusKnotGeometry(9, 2.2, 120, 16);
+      const knotMat = new THREE.MeshBasicMaterial({
+        color: 0xf5a623,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.065
+      });
+      const knot = new THREE.Mesh(knotGeo, knotMat);
+      knot.position.set(16, 4, -14);
+      group.add(knot);
+
+      // Orbital energy rings (represents motion tracking planes)
+      const ringGeo1 = new THREE.TorusGeometry(15, 0.06, 16, 120);
+      const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.16 });
+      const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
+      ring1.rotation.x = Math.PI / 2.6;
+      ring1.position.set(-14, -6, -12);
+      group.add(ring1);
+
+      const ringGeo2 = new THREE.TorusGeometry(10, 0.05, 16, 90);
+      const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xf5a623, transparent: true, opacity: 0.18 });
+      const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
+      ring2.rotation.y = Math.PI / 3;
+      ring2.position.set(-14, -6, -12);
+      group.add(ring2);
+
+      // Corner floating geometric landmarks
+      const ico = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(4.2, 1),
+        new THREE.MeshBasicMaterial({ color: 0xf5a623, wireframe: true, transparent: true, opacity: 0.15 })
+      );
+      const oct = new THREE.Mesh(
+        new THREE.OctahedronGeometry(3.6, 0),
+        new THREE.MeshBasicMaterial({ color: 0x00d4ff, wireframe: true, transparent: true, opacity: 0.16 })
+      );
+      scene.add(ico, oct);
+
+      // Connected pose-like particle constellation
+      const small = window.innerWidth < 768;
+      const COUNT = small ? 55 : 110;
+      const nodes = [];
+      const positions = new Float32Array(COUNT * 3);
+
+      for (let i = 0; i < COUNT; i++) {
+        const x = (Math.random() - 0.5) * 68;
+        const y = (Math.random() - 0.5) * 44;
+        const z = (Math.random() - 0.5) * 32 - 6;
+        positions[i * 3] = x;
+        positions[i * 3 + 1] = y;
+        positions[i * 3 + 2] = z;
+        nodes.push({
+          x, y, z,
+          vx: (Math.random() - 0.5) * 0.015,
+          vy: (Math.random() - 0.5) * 0.015
+        });
+      }
+
+      const ptGeo = new THREE.BufferGeometry();
+      ptGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const ptMat = new THREE.PointsMaterial({
+        color: 0x00d4ff,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.55
+      });
+      const points = new THREE.Points(ptGeo, ptMat);
+      scene.add(points);
+
+      // Dynamic connecting lines (skeleton/landmark vibe)
+      const maxDist = small ? 8.5 : 10.5;
+      const linePositions = new Float32Array(COUNT * COUNT * 3);
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
+      const lineMat = new THREE.LineBasicMaterial({
+        color: 0x7cff3a,
+        transparent: true,
+        opacity: 0.1
+      });
+      const lines = new THREE.LineSegments(lineGeo, lineMat);
+      scene.add(lines);
+
+      function placeCorners() {
+        const aspect = window.innerWidth / window.innerHeight;
+        const phone = window.innerWidth < 700;
+        const tan = Math.tan((52 / 2) * Math.PI / 180);
+        const hI = tan * (camera.position.z + 8), wI = hI * aspect;
+        const s = phone ? 0.55 : 0.9;
+        ico.scale.setScalar(s); oct.scale.setScalar(s);
+        ico.position.set(-wI * 0.85, hI * 0.52, -8);
+        oct.position.set(wI * 0.85, -hI * 0.52, -10);
+      }
+      placeCorners();
+
+      let mx = 0, my = 0, scrollY = window.scrollY;
+      window.addEventListener("mousemove", (e) => {
+        mx = (e.clientX / window.innerWidth - 0.5) * 2;
+        my = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+      window.addEventListener("scroll", () => { scrollY = window.scrollY; }, { passive: true });
+
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let running = true;
+
+      function updateConstellation() {
+        const posArr = ptGeo.attributes.position.array;
+        const lineArr = lineGeo.attributes.position.array;
+        let ptr = 0;
+
+        for (let i = 0; i < COUNT; i++) {
+          const n = nodes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+          if (n.x > 34 || n.x < -34) n.vx *= -1;
+          if (n.y > 22 || n.y < -22) n.vy *= -1;
+          posArr[i * 3] = n.x;
+          posArr[i * 3 + 1] = n.y;
+          posArr[i * 3 + 2] = n.z;
+        }
+
+        for (let i = 0; i < COUNT; i++) {
+          for (let j = i + 1; j < COUNT; j++) {
+            const dx = nodes[i].x - nodes[j].x;
+            const dy = nodes[i].y - nodes[j].y;
+            const dz = nodes[i].z - nodes[j].z;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 < maxDist * maxDist && ptr < lineArr.length - 6) {
+              lineArr[ptr++] = nodes[i].x;
+              lineArr[ptr++] = nodes[i].y;
+              lineArr[ptr++] = nodes[i].z;
+              lineArr[ptr++] = nodes[j].x;
+              lineArr[ptr++] = nodes[j].y;
+              lineArr[ptr++] = nodes[j].z;
+            }
+          }
+        }
+        lineGeo.setDrawRange(0, ptr / 3);
+        ptGeo.attributes.position.needsUpdate = true;
+        lineGeo.attributes.position.needsUpdate = true;
+      }
+
+      function frame() {
+        if (running) requestAnimationFrame(frame);
+
+        knot.rotation.x += 0.0014;
+        knot.rotation.y += 0.002;
+        ring1.rotation.z += 0.0018;
+        ring2.rotation.x += 0.0022;
+        ico.rotation.x += 0.0018; ico.rotation.y += 0.0025;
+        oct.rotation.y -= 0.002; oct.rotation.z += 0.0015;
+
+        const scrollFactor = scrollY * 0.0007;
+        group.rotation.y = scrollFactor + mx * 0.15;
+        camera.position.x += (mx * 2.4 - camera.position.x) * 0.035;
+        camera.position.y += (-my * 1.8 - camera.position.y) * 0.035;
+        camera.lookAt(scene.position);
+
+        updateConstellation();
+        renderer.render(scene, camera);
+      }
+
+      if (reduce) {
+        updateConstellation();
+        renderer.render(scene, camera);
+      } else {
+        frame();
+        document.addEventListener("visibilitychange", () => {
+          const was = running;
+          running = !document.hidden;
+          if (running && !was) frame();
+        });
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        placeCorners();
+        if (reduce) renderer.render(scene, camera);
+      });
+    })();
+
+    /* ============ 1b. SUBTLE 3D TILT ON CARDS ============ */
+    (function () {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      document.querySelectorAll(".tilt").forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `perspective(900px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg) translateY(-4px)`;
+        });
+        card.addEventListener("mouseleave", () => {
+          card.style.transform = "";
+        });
+      });
+    })();
+
+    /* ============ 2. POSTURE DIAGRAMS + REP COUNTER ============ */
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      const el = (name, attrs) => {
+        const n = document.createElementNS(NS, name);
+        for (const k in attrs) n.setAttribute(k, attrs[k]);
+        return n;
+      };
+      const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+      const len = (v) => Math.hypot(v.x, v.y);
+      const unit = (v) => ({ x: v.x / len(v), y: v.y / len(v) });
+
+      function angle(a, b, c) {
+        const v1 = sub(a, b), v2 = sub(c, b);
+        const cos = (v1.x * v2.x + v1.y * v2.y) / (len(v1) * len(v2));
+        return Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+      }
+
+      function draw(svgId, j) {
+        const svg = document.getElementById(svgId);
+        if (!svg) return 0;
+        svg.innerHTML = "";
+        svg.appendChild(el("line", { class: "ground", x1: 20, y1: 302, x2: 240, y2: 302 }));
+
+        const v1 = sub(j.hip, j.knee), v2 = sub(j.ankle, j.knee);
+        const r = 30;
+        const u1 = unit(v1), u2 = unit(v2);
+        const p1 = { x: j.knee.x + u1.x * r, y: j.knee.y + u1.y * r };
+        const p2 = { x: j.knee.x + u2.x * r, y: j.knee.y + u2.y * r };
+        const sweep = (v1.x * v2.y - v1.y * v2.x) > 0 ? 1 : 0;
+        svg.appendChild(el("path", { class: "arc", d: `M ${p1.x} ${p1.y} A ${r} ${r} 0 0 ${sweep} ${p2.x} ${p2.y}` }));
+
+        const bones = [["shoulder", "hip"], ["hip", "knee"], ["knee", "ankle"], ["ankle", "toe"], ["shoulder", "elbow"], ["elbow", "wrist"]];
+        bones.forEach(([a, b]) => svg.appendChild(el("line", { class: "bone", x1: j[a].x, y1: j[a].y, x2: j[b].x, y2: j[b].y })));
+        svg.appendChild(el("circle", { class: "head-c", cx: j.head.x, cy: j.head.y, r: 16 }));
+        const nd = unit(sub(j.shoulder, j.head));
+        svg.appendChild(el("line", { class: "bone", x1: j.head.x + nd.x * 16, y1: j.head.y + nd.y * 16, x2: j.shoulder.x, y2: j.shoulder.y }));
+
+        ["shoulder", "hip", "knee", "ankle", "elbow", "wrist"].forEach((k) =>
+          svg.appendChild(el("circle", { class: "joint", cx: j[k].x, cy: j[k].y, r: 6 })));
+
+        const mid = unit({ x: u1.x + u2.x, y: u1.y + u2.y });
+        const t = el("text", { class: "ang", x: j.knee.x + mid.x * (r + 26), y: j.knee.y + mid.y * (r + 26), "text-anchor": "middle", "dominant-baseline": "middle" });
+        const deg = angle(j.hip, j.knee, j.ankle);
+        t.textContent = Math.round(deg) + "°";
+        svg.appendChild(t);
+        return deg;
+      }
+
+      const STAND = {
+        head: { x: 130, y: 46 }, shoulder: { x: 130, y: 80 }, hip: { x: 130, y: 170 },
+        knee: { x: 134, y: 235 }, ankle: { x: 130, y: 296 }, toe: { x: 158, y: 298 },
+        elbow: { x: 150, y: 128 }, wrist: { x: 162, y: 168 }
+      };
+      const SQUAT = {
+        head: { x: 152, y: 118 }, shoulder: { x: 140, y: 150 }, hip: { x: 104, y: 235 },
+        knee: { x: 172, y: 235 }, ankle: { x: 146, y: 296 }, toe: { x: 174, y: 298 },
+        elbow: { x: 172, y: 162 }, wrist: { x: 202, y: 158 }
+      };
+
+      draw("pose-stand", STAND);
+      draw("pose-squat", SQUAT);
+
+      const DOWN = 100, UP = 160;
+      const slider = document.getElementById("depth");
+      const outAngle = document.getElementById("out-angle");
+      const outState = document.getElementById("out-state");
+      const outReps = document.getElementById("out-reps");
+      const playBtn = document.getElementById("play-btn");
+      const resetBtn = document.getElementById("reset-btn");
+
+      let stage = null, reps = 0, playing = false;
+
+      function pose(t) {
+        const o = {};
+        for (const k in STAND) {
+          o[k] = { x: STAND[k].x + (SQUAT[k].x - STAND[k].x) * t, y: STAND[k].y + (SQUAT[k].y - STAND[k].y) * t };
+        }
+        return o;
+      }
+
+      function render(t) {
+        const a = draw("pose-try", pose(t));
+        if (a < DOWN) stage = "down";
+        if (a >= UP && stage === "down") { stage = "up"; reps += 1; }
+
+        outAngle.textContent = Math.round(a) + "°";
+        outReps.textContent = reps;
+
+        let label = "MOVING", cls = "st-move";
+        if (a < DOWN) { label = "GOOD DEPTH"; cls = "st-good"; }
+        else if (a >= UP) { label = reps || stage ? "STANDING" : "READY"; cls = "st-idle"; }
+        outState.textContent = label;
+        outState.className = "small " + cls;
+      }
+
+      slider.addEventListener("input", () => { if (!playing) render(slider.value / 100); });
+      playBtn.addEventListener("click", () => {
+        if (playing) return;
+        playing = true;
+        playBtn.disabled = true;
+        const start = performance.now(), dur = 2600;
+        (function step(now) {
+          const p = Math.min(1, (now - start) / dur);
+          const t = 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
+          slider.value = Math.round(t * 100);
+          render(t);
+          if (p < 1) requestAnimationFrame(step);
+          else { playing = false; playBtn.disabled = false; }
+        })(start);
+      });
+      resetBtn.addEventListener("click", () => {
+        stage = null; reps = 0; playing = false; playBtn.disabled = false;
+        slider.value = 0;
+        render(0);
+      });
+      render(0);
+    })();
+
+    /* ============ 3. EXERCISE RULES ============ */
+    (function () {
+      const DATA = {
+        "Squats": {
+          rep: "The knee angle drops below 100°, then comes back up to 160° or more.",
+          checks: [
+            "Depth status: GOOD DEPTH, TOO HIGH or STANDING.",
+            "Back angle: warns when the shoulder–hip–knee angle is under 130° (leaning too far forward).",
+            "Uses the leg whose knee the camera sees better."
+          ],
+          table: [["Down below", "100°"], ["Up above", "160°"], ["Back warning under", "130°"]],
+          cue: "Go a little deeper. Bend your knees more."
+        },
+        "Push-ups": {
+          rep: "The elbow bends below 90°, then extends back above 160°.",
+          checks: [
+            "Body line: a shoulder–hip–ankle angle above 160° is Straight, above 140° is a Slight Bend, below that is Poor Form.",
+            "Hips: LEVEL, SAGGING or PIKED UP compared with the line from shoulder to ankle."
+          ],
+          table: [["Down below", "90°"], ["Up above", "160°"], ["Straight body above", "160°"], ["Hip tolerance", "0.08 of frame height"]],
+          cue: "Lift your hips and keep your core tight."
+        },
+        "Biceps curls": {
+          rep: "The elbow curls below 50°, then lowers back above 160°.",
+          checks: [
+            "Elbow drift: flags ELBOW DRIFTING when the elbow moves too far sideways from the shoulder.",
+            "Swing: flags SWINGING when the torso leans more than 15° from vertical."
+          ],
+          table: [["Curled below", "50°"], ["Lowered above", "160°"], ["Elbow drift limit", "0.06 of frame width"], ["Torso swing limit", "15°"]],
+          cue: "Stop swinging. Keep your torso still."
+        },
+        "Shoulder press": {
+          rep: "The elbow extends above 160°, then bends below 90°.",
+          checks: [
+            "Arm extension: FULL EXTENSION, NEARLY EXTENDED, PRESSING or START POSITION.",
+            "Back arch: a shoulder–hip–knee angle of 160° or more is Neutral, 140° or more is a Slight Arch, below that is an Excessive Arch."
+          ],
+          table: [["Up above", "160°"], ["Down below", "90°"], ["Neutral back from", "160°"], ["Slight arch from", "140°"]],
+          cue: "Brace your core. Do not arch your back."
+        },
+        "Lunges": {
+          rep: "The front knee drops below 100°, then returns above 160°.",
+          checks: [
+            "The front leg is picked automatically: the knee with the smaller angle.",
+            "Balance: flags OFF BALANCE when shoulders and hips are too far apart sideways.",
+            "Torso angle is tracked and shown in the sidebar."
+          ],
+          table: [["Down below", "100°"], ["Up above", "160°"], ["Balance tolerance", "0.10 of frame width"]],
+          cue: "Plant your feet and keep your balance."
+        }
+      };
+
+      const tabs = document.getElementById("tabs");
+      const panel = document.getElementById("tab-panel");
+      const names = Object.keys(DATA);
+
+      function show(name) {
+        tabs.querySelectorAll(".tab").forEach((b) => {
+          const on = b.dataset.name === name;
+          b.setAttribute("aria-selected", on ? "true" : "false");
+          b.tabIndex = on ? 0 : -1;
+        });
+        const d = DATA[name];
+        panel.innerHTML =
+          '<div class="panel rule-card">' +
+            "<h3>A rep is counted when</h3><p>" + d.rep + "</p>" +
+            "<h3>What it checks</h3><ul>" + d.checks.map((c) => "<li>" + c + "</li>").join("") + "</ul>" +
+          "</div>" +
+          '<div class="panel rule-card">' +
+            "<h3>Thresholds</h3>" +
+            '<table class="thresholds">' + d.table.map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</table>" +
+            '<div class="cue"><small>Example spoken cue</small>“' + d.cue + "”</div>" +
+          "</div>";
+      }
+
+      names.forEach((n) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tab";
+        b.setAttribute("role", "tab");
+        b.dataset.name = n;
+        b.textContent = n;
+        b.addEventListener("click", () => show(n));
+        b.addEventListener("keydown", (e) => {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          const i = names.indexOf(n) + (e.key === "ArrowRight" ? 1 : -1);
+          const next = names[(i + names.length) % names.length];
+          show(next);
+          tabs.querySelector('[data-name="' + next + '"]').focus();
+        });
+        tabs.appendChild(b);
+      });
+
+      show(names[0]);
+    })();
+
+    /* ============ 3b. COACH CUE TABLE ============ */
+    (function () {
+      const ROWS = [
+        ["Squat not deep enough", "Go a little deeper. Bend your knees more."],
+        ["Leaning too far forward", "Keep your chest up and your back straight."],
+        ["Body not straight (push-up)", "Keep your body in one straight line."],
+        ["Hips sagging", "Lift your hips and keep your core tight."],
+        ["Hips too high", "Lower your hips into a straight line."],
+        ["Torso swinging (curl)", "Stop swinging. Keep your torso still."],
+        ["Elbow drifting", "Keep your elbow tucked in at your side."],
+        ["Back arching (press)", "Brace your core. Do not arch your back."],
+        ["Losing balance (lunge)", "Plant your feet and keep your balance."],
+        ["No pose found", "I can't see you. Please step back so your full body is in the camera frame."]
+      ];
+      const body = document.getElementById("cue-rows");
+      ROWS.forEach((r) => {
+        const tr = document.createElement("tr");
+        const a = document.createElement("td"); a.textContent = r[0];
+        const b = document.createElement("td"); b.textContent = "“" + r[1] + "”";
+        tr.append(a, b);
+        body.appendChild(tr);
+      });
+    })();
+
+    /* ============ 3c. NAV & SCROLL ============ */
+    (function () {
+      const menuBtn = document.getElementById("menu-btn");
+      const links = document.getElementById("nav-links");
+      const setMenu = (open) => {
+        links.classList.toggle("open", open);
+        menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      menuBtn.addEventListener("click", () => setMenu(!links.classList.contains("open")));
+      links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+
+      const bar = document.getElementById("progress");
+      const top = document.getElementById("to-top");
+      let ticking = false;
+      function onScroll() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ")";
+        if (top) top.hidden = window.scrollY < 700;
+        ticking = false;
+      }
+      window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+      if (top) top.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+      onScroll();
+
+      const anchors = [...links.querySelectorAll("a")];
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (!en.isIntersecting) return;
+            anchors.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+          });
+        }, { rootMargin: "-45% 0px -50% 0px" });
+        anchors.forEach((a) => { const s = document.querySelector(a.getAttribute("href")); if (s) io.observe(s); });
+      }
+
+      const v = document.getElementById("demo-video");
+      if (v) v.addEventListener("error", () => { v.hidden = true; document.getElementById("video-missing").hidden = false; });
+    })();
+
+    /* ============ 4. IMAGE VIEWER + COPY BUTTON ============ */
+    (function () {
+      const dlg = document.getElementById("lightbox");
+      const img = document.getElementById("lb-img");
+      const title = document.getElementById("lb-title");
+
+      document.querySelectorAll(".shot").forEach((btn) => {
+        const pic = btn.querySelector("img");
+        pic.addEventListener("error", () => btn.classList.add("is-missing"));
+        btn.addEventListener("click", () => {
+          if (btn.classList.contains("is-missing")) return;
+          img.src = pic.src;
+          img.alt = pic.alt;
+          title.textContent = btn.dataset.title || "Preview";
+          if (typeof dlg.showModal === "function") dlg.showModal();
+        });
+      });
+
+      document.getElementById("lb-close").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+
+      const copyBtn = document.getElementById("copy-btn");
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          const text = document.getElementById("code-block").innerText;
+          try { await navigator.clipboard.writeText(text); copyBtn.textContent = "Copied"; }
+          catch (e) { copyBtn.textContent = "Press Ctrl+C"; }
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
